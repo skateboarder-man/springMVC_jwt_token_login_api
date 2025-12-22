@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans:beans xmlns="http://www.springframework.org/schema/security"
+    xmlns:beans="http://www.springframework.org/schema/beans"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.springframework.org/schema/beans
+                        http://www.springframework.org/schema/beans/spring-beans.xsd
+                        http://www.springframework.org/schema/security
+                        http://www.springframework.org/schema/security/spring-security.xsd">
+
+    <beans:bean id="passwordEncoder" class="org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder"/>
+    
+    <beans:bean id="jwtTokenProvider" class="co.spring.mvc.security.service.JwtTokenProvider"/>
+    <beans:bean id="jwtAuthenticationEntryPoint" class="co.spring.mvc.security.service.JwtAuthenticationEntryPoint"/>
+    <beans:bean id="refreshTokenService" class="co.spring.mvc.token.service.impl.RefreshTokenServiceImpl" />
+    
+    <beans:bean id="jwtAuthenticationFilter" class="co.spring.mvc.security.filter.JwtAuthenticationFilter">
+        <beans:constructor-arg ref="jwtTokenProvider"/>
+    </beans:bean>
+    
+    <beans:bean id="jwtAuthenticationSuccessHandler" class="co.spring.mvc.security.handler.JwtAuthenticationSuccessHandler">
+        <beans:constructor-arg ref="jwtTokenProvider"/>
+        <beans:constructor-arg ref="refreshTokenService"/>
+    </beans:bean>
+    
+    <beans:bean id="jwtAuthenticationFailureHandler" class="co.spring.mvc.security.handler.JwtAuthenticationFailureHandler">
+    	
+    </beans:bean>
+    
+    <beans:bean id="jsonAuthenticationFilter" class="co.spring.mvc.security.filter.JsonAuthenticationFilter">
+        <beans:constructor-arg ref="authenticationManager"/>
+        <beans:property name="authenticationSuccessHandler" ref="jwtAuthenticationSuccessHandler"/>
+        <beans:property name="authenticationFailureHandler" ref="jwtAuthenticationFailureHandler"/>
+    </beans:bean>
+    
+    
+    
+    
+    <beans:bean id="corsConfigurationSource" class="org.springframework.web.cors.UrlBasedCorsConfigurationSource">
+	    <beans:property name="corsConfigurations">
+	        <beans:map>
+	            <beans:entry key="/**"> 
+	            	<beans:bean class="org.springframework.web.cors.CorsConfiguration">
+	                    <beans:property name="allowedOrigins">
+	                        <beans:list>
+	                            <beans:value>http://localhost:3000</beans:value> 
+	                        </beans:list>
+	                    </beans:property>
+	                    <beans:property name="allowedMethods">
+	                        <beans:list>
+	                            <beans:value>GET</beans:value>
+	                            <beans:value>POST</beans:value>
+	                            <beans:value>PUT</beans:value>
+	                            <beans:value>DELETE</beans:value>
+	                            <beans:value>OPTIONS</beans:value>
+	                        </beans:list>
+	                    </beans:property>
+	                    <beans:property name="allowedHeaders">
+	                        <beans:list>
+	                            <beans:value>*</beans:value>
+	                        </beans:list>
+	                    </beans:property>
+	                    <beans:property name="allowCredentials" value="true"/>
+	                    <beans:property name="maxAge" value="3600"/>
+	                </beans:bean>
+	            </beans:entry>
+	        </beans:map>
+	    </beans:property>
+	</beans:bean>
+	
+	<beans:bean id="corsFilter" class="org.springframework.web.filter.CorsFilter">
+    	<beans:constructor-arg ref="corsConfigurationSource" />
+	</beans:bean>
+
+    <http use-expressions="true" create-session="stateless" entry-point-ref="jwtAuthenticationEntryPoint">
+    
+    	<custom-filter ref="corsFilter" before="FIRST" />
+    	
+        <intercept-url pattern="/resources/**" access="permitAll" />
+        <intercept-url pattern="/" access="permitAll" />
+        <intercept-url pattern="/register/**" access="permitAll" />
+        <intercept-url pattern="/css/**" access="permitAll" />
+        <intercept-url pattern="/images/**" access="permitAll" />
+        <intercept-url pattern="/common/**" access="permitAll" />
+        <intercept-url pattern="/js/**" access="permitAll" />
+        <intercept-url pattern="/public/**" access="permitAll" />
+        <intercept-url pattern="/role/**" access="hasRole('ROLE_ADMIN')" />
+        <intercept-url pattern="/**" access="isAuthenticated()" />
+        
+        <custom-filter ref="jsonAuthenticationFilter" position="FORM_LOGIN_FILTER" />
+        <custom-filter ref="jwtAuthenticationFilter" before="BEARER_TOKEN_AUTH_FILTER" />
+
+        <csrf disabled="true" />
+        
+        <headers>
+            <frame-options disabled="true"/>
+            <cache-control />
+        </headers>
+        
+    </http>
+    
+    <!-- <authentication-manager>
+        <authentication-provider>
+            <user-service>
+                <user name="user" password="{noop}1234" authorities="ROLE_USER" />
+                <user name="admin" password="{noop}admin" authorities="ROLE_ADMIN, ROLE_USER" />
+            </user-service>
+            </authentication-provider>
+    </authentication-manager> -->
+      <authentication-manager alias="authenticationManager">
+    	<authentication-provider user-service-ref="userSecurityService">
+	     	<password-encoder ref="passwordEncoder"/> 
+        </authentication-provider>
+	</authentication-manager>
+    
+</beans:beans>

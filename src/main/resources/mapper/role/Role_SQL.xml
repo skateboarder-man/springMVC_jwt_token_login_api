@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="co.spring.mvc.role.service.impl.RoleMapper">
+
+	<resultMap id="roleInfo" type="co.spring.mvc.role.service.RoleVO">
+		<result property="authorId" column="author_id"/>
+		<result property="authorNm" column="author_nm"/>
+		<result property="authorDc" column="author_dc"/>
+		<result property="authorCreatDt" column="author_creat_dt"/>
+	</resultMap>
+	
+	<resultMap id="userRolesInfo" type="co.spring.mvc.user.service.UserVO">
+		<result property="memberId" column="member_id"/>
+		<result property="userId" column="user_id"/>
+		<result property="name" column="name"/>
+		<collection property="userRoles" 
+                javaType="java.util.List" 
+                ofType="java.lang.String"> 
+        <result column="author_dc" />
+    </collection>
+	</resultMap>
+	
+	<select id="getRoleList" resultMap="roleInfo">
+		SELECT
+	 		author_id
+	 		, author_nm
+	 		, author_dc
+		FROM TNAUTHORINFO
+		WHERE 1=1
+	</select>
+	
+	
+	<select id = "getUserRoleList" resultMap="userRolesInfo">
+		SELECT 
+	        m.member_id
+	        , m.user_id
+	        , m.name
+	        , t.author_dc
+	    FROM 
+	        (
+	        SELECT
+	        	member_id
+	        	, user_id
+	        	, name
+	        FROM MEMBER
+	        WHERE 1=1
+	        	AND is_deleted ='N'
+	        ) m
+	    LEFT JOIN 
+	        USER_ROLE ur ON m.member_id = ur.member_id
+	    LEFT JOIN 
+	        TNAUTHORINFO t ON t.author_id = ur.author_id
+	   	ORDER BY m.member_id
+	</select>
+	
+	<insert id ="insertUserRoles" parameterType="roleVO">
+		INSERT INTO USER_ROLE (
+			member_id
+			, author_id
+			)
+			VALUES 
+			<foreach collection="roles" item="role" separator=",">
+			(
+			#{memberId}
+			, #{role}
+			)
+			</foreach>
+	</insert>
+	
+	<select id="getUserRoles"  parameterType="roleVO" resultType="String">
+		SELECT
+			author_id
+	 	FROM USER_ROLE
+	 	WHERE 1=1
+	 		AND member_id = #{memberId}
+	</select>
+	
+	<delete id ="deleteUserRoles" parameterType="roleVO">
+		DELETE FROM USER_ROLE
+		WHERE 1=1
+			AND member_id = #{memberId}
+	</delete>
+	
+
+</mapper>
