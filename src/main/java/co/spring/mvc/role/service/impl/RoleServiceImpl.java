@@ -24,10 +24,8 @@ public class RoleServiceImpl extends EgovAbstractServiceImpl implements RoleServ
 	@Override
 	public Map<String, Object> getRoleList() throws Exception {
 		Map<String, Object> resultMap = new HashMap<String, Object>();
-		
 		List <RoleVO> roleList = roleDAO.getRoleList();
 		resultMap.put("data", roleList);
-		
 		return resultMap;
 	}
 
